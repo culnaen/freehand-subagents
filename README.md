@@ -1,17 +1,31 @@
 # Freehand Subagents
 
-**English** — A reusable skill for launching Freehand subagents in separate tmux sessions and receiving their results in the main session. Requires `tmux` and the `freehand` CLI.
+Skill для запуска субагентов Freehand в отдельных сессиях tmux и получения результата в основной сессии. Нужны установленные `tmux` и CLI-команда `freehand`.
 
-**Русский** — Skill для запуска субагентов Freehand в отдельных сессиях tmux и получения результата в основной сессии. Нужны `tmux` и CLI-команда `freehand`.
-
-## Install / Установка
+## Установка
 
 ```bash
 npx skills add evgenyigumnov/freehand-subagents --skill tmux-subagent
 ```
 
-## Use / Использование
+## Запуск
 
-Invoke `tmux-subagent` from the main Freehand tmux session and provide the task to delegate.
+1. В терминале создайте основную tmux-сессию:
 
-Запустите `tmux-subagent` из основной сессии Freehand в tmux и передайте задачу субагенту.
+   ```bash
+   tmux new -s freehand-main
+   ```
+
+2. В открывшейся сессии запустите Freehand:
+
+   ```bash
+   freehand
+   ```
+
+3. Дождитесь интерфейса Freehand и попросите его применить skill `tmux-subagent`, указав задачу для субагента. Skill создаст отдельную tmux-сессию, запустит в ней Freehand и вернёт короткий результат в основную сессию.
+
+Чтобы отключиться от tmux, нажмите `Ctrl+B`, отпустите клавиши и нажмите `D`. Сессия продолжит работать. Вернуться можно командой:
+
+```bash
+tmux attach -t freehand-main
+```
