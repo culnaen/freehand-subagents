@@ -23,9 +23,3 @@ npx skills add evgenyigumnov/freehand-subagents --skill tmux-subagent
    ```
 
 3. Дождитесь интерфейса Freehand и попросите его применить skill `tmux-subagent`, указав задачу для субагента. Skill создаст отдельную tmux-сессию, запустит в ней Freehand и вернёт короткий результат в основную сессию.
-
-Чтобы отключиться от tmux, нажмите `Ctrl+B`, отпустите клавиши и нажмите `D`. Сессия продолжит работать. Вернуться можно командой:
-
-```bash
-tmux attach -t freehand-main
-```
