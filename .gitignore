@@ -1,1 +1,7 @@
-/.freehand/
+/*
+!/.gitignore
+!/README.md
+!/injected-instruction.md
+!/scripts/
+/scripts/*
+!/scripts/subagent

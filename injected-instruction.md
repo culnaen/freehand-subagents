@@ -3,12 +3,12 @@
 
 # Freehand subagents
 
-Launch subagents from the main Freehand pane inside tmux, with the project directory as the working directory:
+From the project directory, create a prompt file containing the complete task and launch each subagent:
 
 ```bash
-"$HOME/freehand-subagents/scripts/tmux-subagent" <slug> <prompt-file>
+"$HOME/freehand-subagents/scripts/subagent" [--provider PROVIDER] [--model MODEL] <slug> <prompt-file>
 ```
 
-Optionally specify `--provider <provider>` and/or `--model <model>` before `<slug>`; otherwise Freehand's settings are used. For example, for Luna: `--provider openai-responses --model gpt-6-luna`.
+The slug may contain letters, digits, `_`, and `-`. Each launch prints its own run directory; keep that path. The subagent runs in the background in the current project directory, independently of tmux. Provider and model are optional.
 
-The file contains the complete task; `slug` must be unique and contain only letters, digits, `_`, and `-`. The script starts Freehand in a separate tmux session with the current working directory, submits the task, and adds instructions to report back to the original pane. After launch, report `Subagent started: <slug>` and end your turn without polling the worker pane. When `SUBAGENT-DONE <slug>: <result>` arrives, review the result.
+Continue independent work while subagents run. When their results are needed, check `<run-directory>/status`; if it does not exist, the worker may still be running. Use `<run-directory>/pid` to check the worker process and sleep between checks; if the process has exited without a status file, report a failure rather than waiting indefinitely. A `done` status means the final summary is in `<run-directory>/result`. For a failed status, inspect `<run-directory>/stderr.log` and `<run-directory>/events.jsonl` and report the failure. Do not treat partial JSON events as a completed result.

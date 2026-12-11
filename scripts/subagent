@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  printf 'Usage: %s [--provider PROVIDER] [--model MODEL] <slug> <prompt-file>\nSlug may contain letters, digits, underscores and hyphens.\n' "$0" >&2
+  exit 2
+}
+
+freehand_args=()
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --provider|--model)
+      [[ $# -ge 2 && -n $2 && $2 != -* ]] || usage
+      freehand_args+=("$1" "$2")
+      shift 2
+      ;;
+    --*) usage ;;
+    *) break ;;
+  esac
+done
+[[ $# == 2 && $1 =~ ^[a-zA-Z0-9_-]+$ ]] || usage
+slug=$1
+prompt_path=$2
+if [[ ! -f $prompt_path ]]; then
+  printf 'Prompt file not found: %s\n' "$prompt_path" >&2
+  exit 1
+fi
+for command in freehand jq nohup; do
+  if ! command -v "$command" >/dev/null; then
+    printf 'Required command not found: %s\n' "$command" >&2
+    exit 1
+  fi
+done
+freehand=$(command -v freehand)
+run_dir=$(mktemp -d "${TMPDIR:-/tmp}/freehand-subagent-${slug}.XXXXXX")
+cat -- "$prompt_path" > "$run_dir/prompt"
+printf '\n\nIn your final response, summarize the result, changes made, checks and their outcomes, and any errors or blockers.\n' >> "$run_dir/prompt"
+
+nohup bash -c '
+  run_dir=$1
+  freehand=$2
+  shift 2
+  exit_code=0
+  "$freehand" "$@" --json -p - < "$run_dir/prompt" > "$run_dir/events.jsonl" 2> "$run_dir/stderr.log" || exit_code=$?
+  if [[ $exit_code -eq 0 ]] && jq -rse '\''last | select(.type == "result" and .status == "done") | .summary | strings'\'' "$run_dir/events.jsonl" > "$run_dir/result.tmp" 2>> "$run_dir/stderr.log"; then
+    mv -- "$run_dir/result.tmp" "$run_dir/result"
+    printf "done\n" > "$run_dir/status.tmp"
+  else
+    rm -f -- "$run_dir/result.tmp"
+    printf "failed (freehand exit: %s; see events.jsonl and stderr.log)\n" "$exit_code" > "$run_dir/status.tmp"
+  fi
+  mv -- "$run_dir/status.tmp" "$run_dir/status"
+' _ "$run_dir" "$freehand" "${freehand_args[@]}" </dev/null >/dev/null 2>&1 &
+printf '%s\n' "$!" > "$run_dir/pid"
+printf 'Subagent started: %s\nRun directory: %s\n' "$slug" "$run_dir"
