@@ -1,25 +1,29 @@
 # Freehand Subagents
 
-Skill для запуска субагентов Freehand в отдельных сессиях tmux и получения результата в основной сессии. Нужны установленные `tmux` и CLI-команда `freehand`.
+Скрипт запускает интерактивного субагента Freehand в отдельной сессии tmux и направляет его результат в исходную панель. Нужны `bash`, `tmux` и CLI-команда `freehand`.
 
 ## Установка
 
 ```bash
-npx skills add evgenyigumnov/freehand-subagents --skill tmux-subagent
+git clone https://github.com/culnaen/freehand-subagents.git "$HOME/freehand-subagents"
+cd /path/to/your/project
+cat "$HOME/freehand-subagents/injected-instruction.md" >> AGENTS.md
 ```
 
 ## Запуск
 
-1. В терминале создайте основную tmux-сессию:
+В основной панели Freehand внутри tmux, из каталога проекта, подготовьте файл с заданием и выполните:
 
-   ```bash
-   tmux new -s freehand-main
-   ```
+```bash
+"$HOME/freehand-subagents/scripts/tmux-subagent" <slug> <prompt-file>
+```
 
-2. В открывшейся сессии запустите Freehand:
+Чтобы выбрать модель и провайдер субагента независимо от настроек по умолчанию:
 
-   ```bash
-   freehand
-   ```
+```bash
+"$HOME/freehand-subagents/scripts/tmux-subagent" --provider openai-responses --model gpt-6-luna <slug> <prompt-file>
+```
 
-3. Дождитесь интерфейса Freehand и попросите его применить skill `tmux-subagent`, указав задачу для субагента. Skill создаст отдельную tmux-сессию, запустит в ней Freehand и вернёт короткий результат в основную сессию.
+Оба параметра необязательны и передаются Freehand. Если их не указать, используются настройки Freehand; для модели другого провайдера может понадобиться указать оба параметра.
+
+Для каждого работника используйте уникальный `slug` из букв, цифр, `_` и `-`. Скрипт отправит задание и выведет `Subagent started: <slug>`. По завершении работник отправит в исходную панель `SUBAGENT-DONE <slug>: <result>`. Если запуск не удался, сессия работника остаётся доступной для диагностики.
